@@ -98,6 +98,31 @@ function storeSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 function storeGetS(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
 function storeSetS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
+/* ============ PLAY COUNT (人数集計のみ・ランキング表示なし) ============ */
+function playerId() {
+  let id = storeGetS('tennis_pid', '');
+  if (id) return id;
+  id = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
+  storeSetS('tennis_pid', id);
+  return id;
+}
+const COUNT_POST = 'https://docs.google.com/forms/d/e/1FAIpQLSdUQ6JIx_MpuJQj6T20xveIuLSyLN1-txW58CacUif75TdnAw/formResponse';
+const COUNT_ENT = { name: 'entry.1172573368', score: 'entry.1778305669', pid: 'entry.522880889', date: 'entry.791944036' };
+function submitPlayCount(s) {
+  try {
+    const sub = storeGet('tennis_subBest', null);
+    if (storeGet('tennis_counted', 0) && sub !== null && s <= sub) return;
+    const body = new URLSearchParams();
+    body.set(COUNT_ENT.name, 'NONAME');
+    body.set(COUNT_ENT.score, String(s));
+    body.set(COUNT_ENT.pid, playerId());
+    body.set(COUNT_ENT.date, new Date().toISOString().slice(0, 10));
+    fetch(COUNT_POST, { method: 'POST', mode: 'no-cors', keepalive: true, body }).catch(() => {});
+    storeSet('tennis_counted', 1);
+    if (sub === null || s > sub) storeSet('tennis_subBest', s);
+  } catch (e) {}
+}
+
 /* ---------- NG words ---------- */
 const NG_WORDS = [
   'ちんこ', 'チンコ', 'ちんぽ', 'チンポ', 'ちんちん', 'チンチン', 'ちんかす', 'まんこ', 'マンコ', 'おまんこ', 'まんかす',
@@ -581,6 +606,7 @@ function showResult() {
   const best = storeGet('tennis_best', null);
   if (best === null || s > best) { storeSet('tennis_best', s); $('resBest').textContent = 'ベスト更新！'; }
   else $('resBest').textContent = 'ベスト ' + best + '点';
+  submitPlayCount(s);
   $('resultScr').classList.add('on');
 }
 let shareUrl = '';
